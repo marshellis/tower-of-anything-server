@@ -447,9 +447,13 @@
     }
     if (!formKey) formKey = (element.data && element.data.defaultForm) || 'orb';
     if (!LEX.forms[formKey]) formKey = 'orb';
+    // ---- defence intent: protecting yourself turns whatever you named into a defence made of it ----
+    const dk = defenceForm(raw.toLowerCase(), formKey, subject || lostSubject, element);
+    if (dk) { formKey = dk; if (dk === 'guardian' && !subject) subject = lostSubject; }
     const fd = LEX.forms[formKey];
     role = (verb && verb.data.role && !form && !subject) ? verb.data.role : (fd.role || 'attack');
     if (formKey === 'transform') role = 'buff';
+    if (dk) role = fd.role || 'defend';
     delivery = fd.delivery || 'projectile';
 
     // ---- modifiers ----
@@ -487,7 +491,10 @@
     if (mystery) power += (h('p') % 3) - 1;
     power = clamp(Math.round(power * 10) / 10, 1, 10);
     const cosmic = intensity >= 3 || power >= 9.5;
-    const charge = +(clamp((fd.charge != null ? fd.charge : 0.4) + power * 0.11 / speed, 0.15, 2.4)).toFixed(2);
+    // defences come up fast so you can react to a big move you see coming
+    const charge = role === 'defend'
+      ? +(clamp((fd.charge != null ? fd.charge : 0.12) + power * 0.025 / speed, 0.05, 0.4)).toFixed(2)
+      : +(clamp((fd.charge != null ? fd.charge : 0.4) + power * 0.11 / speed, 0.15, 2.4)).toFixed(2);
     const cost = Math.round(clamp(5 + power * 6.2 * (role === 'attack' ? 1 : 0.75), 5, 70));
     const travel = delivery === 'beam' || delivery === 'melee' || delivery === 'area' || delivery === 'ground' || delivery === 'self'
       ? 0.15 : +(clamp(0.55 / speed, 0.2, 1.2)).toFixed(2);
@@ -515,9 +522,34 @@
       subject: subject ? { key: subject.key, emoji: subject.data.emoji || '❓', arch: subject.data.arch || 'object', label: subject.key.replace(/_/g, ' ') } : null,
       size: +size.toFixed(2), count: shownCount, realCount: count, speed: +speed.toFixed(2), origin,
       effects, power, cosmic, charge, cost, travel, damage, heal, block, duration,
-      reflect: fd.reflect ? 0.6 : 0, evade: !!fd.evade, counters: ed.counters || [],
+      reflect: fd.reflect ? 0.6 : 0, evade: !!fd.evade, counter: !!fd.counter, counters: ed.counters || [],
       understood: understood.slice(0, 12), unknown: unknown.slice(0, 6), mystery,
     };
+  }
+
+  // Defence intent. Returns a defence form key, or null to leave the move as it is.
+  //   "counter punch", "catch it and throw it back", "dodge and punch back" -> counter
+  //   "eat the black hole", "freeze the attack", "cancel his move"           -> absorb
+  //   "block with a frying pan", "summon sharks to protect me"                -> guardian (the thing takes the hit)
+  //   "wrap myself in vines", "raise a mountain in front of me"               -> wall made of it
+  const COUNTER_RE = /\b(counter|counters|countering|counterattack|parry|parries|riposte|(punch|hit|kick|strike|smack|slap|fight|slash|throw|send|toss|bounce)(es|s|ing)? (it |that |him |her |them |em |this )?back|catch(es|ing)?\b|(dodge|duck|block|parry|jump|sidestep)s? and (then )?(punch|kick|hit|strike|slash|smack|counter|uppercut|attack))\b/;
+  const ABSORB_RE = /\b(eat|eats|swallow|swallows|drink|drinks|devour|devours|absorb|absorbs|freeze|freezes|cancel|cancels|stop|stops|erase|erases|delete|deletes|nullify|nullifies|suck up|sucks up|vacuum up|break|breaks|destroy|destroys|pop|pops|cut|cuts|slice|slices) (the |that |his |her |their |this |its |your |an |a )?(incoming )?(attack|move|hit|black ?hole|fireball|beam|laser|blast|spell|bullet|bullets|missile|missiles|projectile|meteor|tornado|wave|punch|it)\b/;
+  const PROTECT_RE = /\b(protect|protects|protecting|protection|block|blocks|blocking|guard|guards|guarding|defend|defends|defending|shield me|shields me|save me|saves me|hide|hides|hiding|take cover|cover me|covers me|in front of me|myself|around me|take the hit|takes the hit|tank|tanks|blocker|safe)\b/;
+  const SOLID_WALL = ['pillar', 'quake', 'vines', 'wave', 'rain', 'meteor', 'tornado', 'storm', 'explosion', 'cage'];
+  function defenceForm(text, formKey, subject, element) {
+    const cur = LEX.forms[formKey] || {};
+    const role = cur.role || 'attack';
+    if (role === 'heal' || /\bheal|potion|medkit|bandage|regenerat/.test(text)) return null;
+    if (COUNTER_RE.test(text)) return 'counter';
+    // "hide behind a cow", "shield myself with a car": the thing you named does the blocking
+    if (role === 'defend' && subject && subject.data && ['wall', 'shield', 'dome'].indexOf(formKey) >= 0) return 'guardian';
+    if (role === 'defend') return null;                   // already a defence: keep the one they named
+    if (ABSORB_RE.test(text)) return 'absorb';
+    if (formKey === 'transform' || formKey === 'powerup' || formKey === 'grow') return null; // "become a turtle" stays a transform
+    if (!PROTECT_RE.test(text)) return null;
+    if (subject && subject.data) return 'guardian';
+    if (SOLID_WALL.indexOf(formKey) >= 0) return 'wall';
+    return element && element.key === 'force' && cur.delivery === 'melee' ? 'shield' : (cur.delivery === 'ground' ? 'wall' : 'shield');
   }
 
   function makeName(raw, f, element, formKey, subject, size, count, mystery) {
