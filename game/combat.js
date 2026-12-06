@@ -90,7 +90,9 @@
       pl.lastDefEnd = pl.defense.until;
       ev.push({ type: 'defend', p: i, id: c.id, recipe: r, until: pl.defense.until, duration: +dur.toFixed(2), tired: pl.defStreak, t });
     } else if (r.role === 'heal') {
-      const amt = Math.round(r.heal * r.strength);
+      let amt = Math.round(r.heal * r.strength);
+      // TIME REWIND: gives back most of the damage taken in the last 5 seconds (if that beats a normal heal)
+      if (r.form === 'timerewind') { let back = 0; for (const h of pl.hurt || []) if (t - h[0] <= 5) back += h[1]; amt = Math.max(amt, Math.round(Math.min(40, back * 0.8) * r.strength)); pl.hurt = []; }
       pl.hp = Math.min(MAX_HP, pl.hp + amt);
       // cleanse one bad status
       for (const s of ['burn', 'poison', 'weaken', 'slow', 'confuse']) if (has(pl, s, t)) { delete pl.status[s]; break; }
@@ -143,6 +145,7 @@
     if (dmg > 0 && r.effects.some((e) => e === 'push' || e === 'pull' || e === 'lift')) dmg += 1.5 * r.strength;
     dmg = Math.round(dmg * 10) / 10;
     tgt.hp = Math.max(0, +(tgt.hp - dmg).toFixed(1));
+    if (dmg > 0) { tgt.hurt = (tgt.hurt || []).filter((h) => t - h[0] <= 5); tgt.hurt.push([t, dmg]); } // remembered for TIME REWIND
     const applied = [];
     if (dmg > 0 && result !== 'evaded') {
       for (const e of r.effects) {
@@ -235,9 +238,15 @@
       'water wave', 'throw a car', 'meteor shower', 'shadow orb', 'thunder kick', 'flaming uppercut', 'crystal spikes from the ground', 'sonic scream',
       'rain of swords', 'acid blob', 'ghost army', 'plasma cannon', 'earthquake', 'swarm of bees', 'dragon breath', 'black hole', 'time stop',
       'triple missile', 'magnet pull', 'volcano eruption', 'throw a piano', 'banana barrage', 'cosmic beam from space', 'kraken tentacles from the ground',
-      'sandstorm', 'vine whip', 'hammer smash', 'katana slash', 'snowball', 'rocket punch', 'glitch beam', 'supernova', 'stampede of cows'],
-    defend: ['shield', 'dodge', 'ice wall', 'teleport', 'reflect', 'stone armor', 'bubble dome', 'shadow clone decoy', 'absorb', 'fire wall', 'counter punch', 'parry', 'hide behind a giant turtle', 'eat the attack', 'water shield', 'catch it and throw it back'],
-    other: ['heal', 'power up', 'become a dragon', 'rage mode', 'drink a health potion', 'grow giant'],
+      'sandstorm', 'vine whip', 'hammer smash', 'katana slash', 'snowball', 'rocket punch', 'glitch beam', 'supernova', 'stampede of cows',
+      // named special moves
+      'dragon fist', 'spinning tornado kick', 'drill punch', 'hundred hand slap', 'spirit bomb', 'chain lightning', 'homing hearts', 'fire serpent', 'shuriken spiral',
+      'prism beam', 'rainbow beam', 'death stare', 'sakura storm', 'lava geysers', 'disco ball', 'starfall', 'army of skeletons', 'phoenix dive', 'wolf pack',
+      'robot drones', 'giant hand from the sky', 'galaxy spiral', 'bear hug', 'snowball gatling', 'poison fog', 'firework show'],
+    defend: ['shield', 'dodge', 'ice wall', 'teleport', 'reflect', 'stone armor', 'bubble dome', 'shadow clone decoy', 'absorb', 'fire wall', 'counter punch', 'parry', 'hide behind a giant turtle', 'eat the attack', 'water shield', 'catch it and throw it back',
+      'crystal fortress', 'giant umbrella', 'smoke bomb', 'spinning blade wall', 'angel wings', 'trampoline', 'lava moat', 'mirror clone'],
+    other: ['heal', 'power up', 'become a dragon', 'rage mode', 'drink a health potion', 'grow giant', 'time rewind', 'healing rain', 'meditate', 'battle cry',
+      'energy drink', 'rage aura', 'pizza party'],
   };
   // level 1 (floor 1) .. 10 (the top). Returns text to type, or null to wait this tick.
   // dt = seconds since the bot last thought (default 0.05 = the server's 20 Hz), so a 60 fps client and the

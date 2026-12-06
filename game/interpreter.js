@@ -253,13 +253,15 @@
       if (cats.subjects) return;
       // only shapes that can be "made of" a creature lend it: DRAGON breath, ZOMBIE hands, drop the MOON (not NINJA star)
       const lends = p.entries.some((e) => e.cat === 'forms' && LENDS[e.data.delivery]);
+      // a named special move's own name doesn't make it bigger or faster ("RAPID knife hands", "GIANT hand from the sky")
+      const named = p.entries.some((e) => e.cat === 'forms' && e.data.pri);
       for (let k = from; k <= to; k++) {
         const t = toks[k];
         if (PRONOUN[t] || t.length <= 2 || (LEX.stopwords && LEX.stopwords[t])) continue;
         const hit = lookupWord(t);
         if (!hit) continue;
         for (const e of hit.hits) {
-          if (e.cat === 'elements' || e.cat === 'effects' || e.cat === 'sizes' || e.cat === 'speeds' || (e.cat === 'subjects' && lends)) push(e, t, k, 'part');
+          if (e.cat === 'elements' || e.cat === 'effects' || (!named && (e.cat === 'sizes' || e.cat === 'speeds')) || (e.cat === 'subjects' && lends)) push(e, t, k, 'part');
         }
       }
     }
@@ -369,14 +371,18 @@
 
     let form = forms[0] || null;
     if (forms.length > 1) {
-      const def = forms.find((x) => x.data.role && x.data.role !== 'attack');
+      const notAtk = (x) => x.data.role && x.data.role !== 'attack';
+      const def = forms.find((x) => notAtk(x) && x.data.pri) || forms.find(notAtk);
       const atk = forms.filter((x) => (x.data.role || 'attack') === 'attack');
       const slot = subject && atk.find((x) => x.data.subjectSlot);
+      const priAtk = atk.find((x) => x.data.pri);
       const lastAtk = atk.reduce((a, b) => (b.idx > a.idx ? b : a), atk[0] || def);
       if (def && verb && verb.data.role && verb.data.role !== 'attack') form = def;
       else if (def && !atk.length) form = def;
       // both a defence and an attack: the one named last is the head word ("bubble BEAM", "spiked SHIELD")
       else if (def && def.data.role === 'defend' && def.idx > lastAtk.idx && !(verb && verb.data.role === 'attack')) form = def;
+      // a named special move beats a generic shape word ("summon an ARMY OF SKELETONS", "fire DRAGON FIST punch")
+      else if (priAtk) form = priAtk;
       else if (slot) form = slot;
       else form = atk.slice().sort((a, b) => (b.data.power || 0) - (a.data.power || 0))[0] || form;
     }
@@ -401,10 +407,16 @@
       else if (verb && verb.data.fallbackForm && !elOnly) form = { key: verb.data.fallbackForm, data: LEX.forms[verb.data.fallbackForm] };
     }
 
+    // a creature borrowed from inside a special move's own name ("army of SKELETONS", "WOLF pack") is not its subject: the move draws its own
+    if (form && form.data.pri && subject && subject.donated) subject = null;
+
     // ---- element ----
     let element = f.elements.find((x) => !x.data.colorOnly) || null;
     const elFrom = (k) => (k && LEX.elements[k] ? { key: k, data: LEX.elements[k] } : null);
-    if (!element && subject) element = elFrom(subject.data.element);
+    // a named special move keeps its own element over one borrowed from inside its name ("SPIRIT bomb" is energy, not ghost)
+    const own = form && form.data.pri && form.data.element ? elFrom(form.data.element) : null;
+    if (own && element && f.elements.every((x) => x.donated || x.data.colorOnly)) element = own;
+    if (!element && subject && !(own && subject.donated)) element = elFrom(subject.data.element);
     if (!element && lostSubject) element = elFrom(lostSubject.data.element);
     if (!element && form) element = elFrom(form.data.element);
     if (!element && verb) element = elFrom(verb.data.element);
@@ -434,7 +446,7 @@
     if (!formKey && !element) {
       mystery = true;
       const ekeys = Object.keys(LEX.elements).filter((k) => !LEX.elements[k].colorOnly);
-      const fkeys = Object.keys(LEX.forms).filter((k) => (LEX.forms[k].role || 'attack') === 'attack' && !LEX.forms[k].subjectSlot && LEX.forms[k].delivery !== 'melee');
+      const fkeys = Object.keys(LEX.forms).filter((k) => (LEX.forms[k].role || 'attack') === 'attack' && !LEX.forms[k].subjectSlot && LEX.forms[k].delivery !== 'melee' && !LEX.forms[k].pri); // (named specials stay out, so old guesses don't change)
       element = { key: pick(ekeys, h('e')), data: null };
       element.data = LEX.elements[element.key];
       formKey = pick(fkeys, h('f'));
@@ -545,7 +557,7 @@
     if (role === 'defend' && subject && subject.data && ['wall', 'shield', 'dome'].indexOf(formKey) >= 0) return 'guardian';
     if (role === 'defend') return null;                   // already a defence: keep the one they named
     if (ABSORB_RE.test(text)) return 'absorb';
-    if (formKey === 'transform' || formKey === 'powerup' || formKey === 'grow') return null; // "become a turtle" stays a transform
+    if (role === 'buff' || formKey === 'transform' || formKey === 'powerup' || formKey === 'grow') return null; // "become a turtle" stays a transform
     if (!PROTECT_RE.test(text)) return null;
     if (subject && subject.data) return 'guardian';
     if (SOLID_WALL.indexOf(formKey) >= 0) return 'wall';

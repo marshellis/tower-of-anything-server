@@ -9,6 +9,8 @@
  *   particles : flame spark shard droplet smoke leaf star bubble dust ember void note heart pixel petal snow goo
  *   statuses  : listed in statusList
  *
+ * `forms` ends with NEW_FORMS: ~100 named special moves (dragon fist, spirit bomb, chain lightning, army of skeletons,
+ * smoke bomb, time rewind...), each drawn by its own effect in moves.js.
  * Also here: `subjects` = the hand-written table plus SUBJECT_DATA (a compact one-line-per-group table, parsed at load
  * into the same { words, emoji, arch, element?, power?, effect? } shape); MORE (extra synonyms and kid slang appended
  * to the tables); effect / intensity / verb entries may carry `form` + `element` defaults used when that is all the
@@ -154,6 +156,124 @@
     heal: { words: 'heal|heals|healing|cure|medicine|potion|health|health potion|regenerate|regeneration|regen|restore|recover|bandage|first aid|medkit|band aid|revive|rest|nap time|eat|snack|drink potion|healthy|life|phoenix down|senzu bean|hospital|doctor|respawn|respawning|respawned', delivery: 'self', role: 'heal', power: 4, charge: 0.6, title: 'Heal' },
     powerup: { words: 'power up|powerup|charge up|rage|enrage|berserk|fury mode|focus|meditate|pump up|hype|hype up|boost|buff|level up|upgrade|super mode|mega mode|kaioken|overdrive|adrenaline|steroids|spinach|star power|super star|mushroom|training|warm up|stretch|flex|scream louder', delivery: 'self', role: 'buff', power: 5, charge: 0.7, title: 'Power Up' },
     grow: { words: 'grow|get bigger|giant mode|enlarge|supersize|huge me|grow huge|titan|mega size|grow big', delivery: 'self', role: 'buff', power: 5.5, charge: 0.7, title: 'Grow' },
+  };
+
+  // ---------------- NEW FORMS (Marshall: "make around 100 more moves") ----------------
+  // Named special moves, each with its own animation in moves.js (registered there with FX('key', ...)).
+  // They use the same deliveries / roles as the forms above, so old clients and the room server stay compatible.
+  // `pri`: a named special move beats a generic shape word in the same text ("summon an ARMY OF SKELETONS").
+  // A word listed here is removed from the older forms above, so the special move owns it.
+  const NEW_FORMS = {
+    // --- melee specials ---
+    dragonfist: { words: 'dragon fist|dragon fists|fist of the dragon|dragon palm|dragon strike|dragon fist punch|rising dragon fist', delivery: 'melee', power: 5, charge: 0.25, title: 'Dragon Fist', effects: ['push'] },
+    tornadokick: { words: 'spinning tornado kick|tornado kick|hurricane kick|helicopter kick|whirlwind kick|cyclone kick|tatsumaki|tatsumaki senpukyaku|spinning tornado kicks|tornado kicks', delivery: 'melee', power: 5, charge: 0.25, title: 'Tornado Kick', effects: ['push'], element: 'wind' },
+    elbowdrop: { words: 'elbow drop from the sky|flying elbow drop|sky elbow|elbow drop from above|peoples elbow|elbow drop|diving elbow|top rope elbow|elbow drop from the top rope', delivery: 'melee', power: 5.5, charge: 0.35, title: 'Elbow Drop', effects: ['stun'] },
+    knifehands: { words: 'rapid knife hands|knife hands|knife hand chops|chop frenzy|rapid chops|chop chop chop|karate chops|ninja chops|hand blades', delivery: 'melee', power: 4.5, charge: 0.2, title: 'Knife Hands', dmg: 1.0 },
+    bearhug: { words: 'bear hug|bearhug|crushing hug|crush hug|bear squeeze|big squeeze|death hug|squeeze hug|hug of doom', delivery: 'melee', power: 4.5, charge: 0.3, title: 'Bear Hug', effects: ['stun'] },
+    judoflip: { words: 'judo flip|judo throw|shoulder throw|seoi nage|flip him|flip her|flip them|flip him over|hip toss|over the shoulder throw|aikido throw', delivery: 'melee', power: 4.5, charge: 0.25, title: 'Judo Flip', effects: ['stun'] },
+    tailwhip: { words: 'tail whip|tail swipe|tail slap|tail attack|tail smack|tail sweep|dragon tail|lizard tail|monkey tail', delivery: 'melee', power: 4, charge: 0.2, title: 'Tail Whip', effects: ['push'] },
+    drillpunch: { words: 'drill punch|drill fist|drill arm|spinning drill punch|drill break|giga drill|drill hand|power drill punch|drill attack', delivery: 'melee', power: 5.5, charge: 0.3, title: 'Drill Punch', effects: ['weaken'] },
+    piledriver: { words: 'piledriver|pile driver|tombstone piledriver|spike piledriver|power bomb|powerbomb', delivery: 'melee', power: 6, charge: 0.4, title: 'Piledriver', effects: ['stun'] },
+    hundredslap: { words: 'hundred hand slap|hundred slaps|thousand slaps|slap frenzy|slap barrage|slap combo|slappy slaps|infinite slaps|million slaps|slap slap slap', delivery: 'melee', power: 5, charge: 0.3, title: 'Hundred Slaps', effects: ['confuse'], dmg: 0.95 },
+    lightningjab: { words: 'lightning jab|thunder jab|flash jab|zap jab|lightning fast jab|blitz jab|lightning punch|lightning fist|thunder punch|thunder fist', delivery: 'melee', power: 4.5, charge: 0.12, title: 'Lightning Jab', element: 'lightning' },
+    rocketknee: { words: 'rocket knee|flying knee|jet knee|knee rocket|rocket kick|jetpack knee|turbo knee|booster kick', delivery: 'melee', power: 5, charge: 0.25, title: 'Rocket Knee', effects: ['push'], element: 'explosive' },
+    cartwheelkick: { words: 'cartwheel kick|capoeira|capoeira kick|flip kick|backflip kick|somersault kick|flash kick|front flip kick|gymnastics kick', delivery: 'melee', power: 4.5, charge: 0.2, title: 'Cartwheel Kick', effects: ['lift'] },
+    wolfclaw: { words: 'wolf claw combo|wolf claws|wolf claw|wolf fang fist|wolf combo|feral claws|beast claws|werewolf claws|wolf slash', delivery: 'melee', power: 5, charge: 0.25, title: 'Wolf Claws', dmg: 1.05 },
+    vampirebite: { words: 'vampire bite|vampire fangs|dracula bite|blood bite|bite their neck|bite his neck|vampire kiss|count dracula bite|fang bite', delivery: 'melee', power: 4.5, charge: 0.25, title: 'Vampire Bite', effects: ['drain'], element: 'blood_moon' },
+    // --- projectile specials ---
+    spiritbomb: { words: 'spirit bomb|genki dama|genkidama|giant energy ball|super spirit bomb|mega spirit bomb|spirit ball|ball of energy from everyone', delivery: 'projectile', power: 8, charge: 0.9, title: 'Spirit Bomb', element: 'energy', effects: ['push'] },
+    chainlightning: { words: 'chain lightning|lightning chain|arc lightning|forked lightning|lightning arc|chain zap|chain shock|jumping lightning', delivery: 'projectile', power: 5.5, charge: 0.35, title: 'Chain Lightning', element: 'lightning' },
+    bouncingball: { words: 'bouncing ball|bouncy ball|bouncy balls|super ball|rubber ball|dodgeball|dodge ball|bounce ball|bouncing balls|kickball', delivery: 'projectile', power: 4, charge: 0.25, title: 'Bouncy Ball', effects: ['confuse'] },
+    boomerangstorm: { words: 'boomerang storm|boomerang barrage|boomerang swarm|boomerang tornado|boomerangs everywhere|boomerang army|five boomerangs|boomerang volley', delivery: 'projectile', power: 5.5, charge: 0.35, title: 'Boomerang Storm' },
+    hominghearts: { words: 'homing hearts|heart missiles|love missiles|heart barrage|heart shot|hearts attack|love arrows|cupid arrows|cupid arrow|heart bullets|love bullets', delivery: 'projectile', power: 4.5, charge: 0.3, title: 'Homing Hearts', element: 'love', effects: ['confuse'] },
+    paperplanes: { words: 'paper airplane squadron|paper airplanes|paper airplane|paper planes|paper plane squadron|paper jet squadron|paper jets|origami planes|paper plane army', delivery: 'projectile', power: 4, charge: 0.3, title: 'Paper Squadron', element: 'paper' },
+    ricochetlaser: { words: 'ricochet laser|bouncing laser|laser ricochet|bank shot laser|trick shot laser|bounce laser|pinball laser|ricochet shot|trick shot', delivery: 'projectile', power: 5, charge: 0.3, title: 'Ricochet Laser', element: 'plasma' },
+    snowballgatling: { words: 'snowball gatling|snowball machine gun|snowball minigun|snowball barrage|snowball volley|snowball cannon|snowball storm|rapid snowballs|snowball spam', delivery: 'projectile', power: 5, charge: 0.35, title: 'Snowball Gatling', element: 'snow', effects: ['slow'] },
+    fireserpent: { words: 'fire serpent|fire snake|flame serpent|flame snake|serpent of fire|snake of fire|snake of flames|fire worm|flame dragon serpent|burning snake', delivery: 'projectile', power: 6, charge: 0.45, title: 'Fire Serpent', element: 'fire' },
+    poisondarts: { words: 'poison dart volley|dart volley|blowgun volley|toxic darts|venom darts|poison darts|blowgun|blow gun|dart fan|needle volley', delivery: 'projectile', power: 4.5, charge: 0.3, title: 'Dart Volley', element: 'poison' },
+    gooshot: { words: 'sticky goo shot|goo shot|goo blast|slime shot|sticky shot|goo cannon|glue gun|glue shot|goo ball|splat shot|slime blast', delivery: 'projectile', power: 4, charge: 0.3, title: 'Goo Shot', element: 'slime', effects: ['slow'] },
+    bubblebarrage: { words: 'bubble barrage|bubble blast|bubble storm|bubble machine gun|bubble volley|bubble spam|bubble gun|bubble blaster|bubble burst attack', delivery: 'projectile', power: 4.5, charge: 0.3, title: 'Bubble Barrage', element: 'bubble' },
+    shurikenspiral: { words: 'shuriken spiral|shuriken storm|ninja star storm|shuriken tornado|spiral shuriken|shuriken barrage|shuriken swarm|ninja star barrage|giant shuriken', delivery: 'projectile', power: 5, charge: 0.3, title: 'Shuriken Spiral', element: 'metal' },
+    plasmarings: { words: 'plasma rings|plasma ring|energy rings|ring blast|halo rings|ring shot|donut blast|ring toss|hoop blast|ring cannon', delivery: 'projectile', power: 5, charge: 0.35, title: 'Plasma Rings', element: 'plasma' },
+    sonicdisc: { words: 'sonic disc|sound disc|sonic saw|vinyl blast|record throw|cd throw|sonic boomerang|music disc|dj scratch|record scratch', delivery: 'projectile', power: 4.5, charge: 0.3, title: 'Sonic Disc', element: 'sound' },
+    inkblast: { words: 'ink blast|ink splash|squid ink|octopus ink|ink shot|spray ink|ink cloud|ink bomb|splatoon', delivery: 'projectile', power: 4, charge: 0.25, title: 'Ink Blast', element: 'shadow', effects: ['blind'] },
+    // --- beam specials ---
+    prismbeam: { words: 'prism beam|prism ray|prism laser|refraction beam|crystal beam|split beam|prism blast|light prism', delivery: 'beam', power: 6.5, charge: 0.5, title: 'Prism Beam', element: 'crystal' },
+    rainbowbeam: { words: 'rainbow beam|rainbow ray|rainbow laser|rainbow blast|taste the rainbow|nyan beam|nyan cat beam|rainbow cannon|rainbow road beam', delivery: 'beam', power: 6, charge: 0.5, title: 'Rainbow Beam', element: 'rainbow' },
+    solarflare: { words: 'solar flare|sun flare|solar blast|sun laser|solar flare beam|sun beam blast|sunburst|sun burst|solar cannon|ray of the sun', delivery: 'beam', power: 7, charge: 0.6, title: 'Solar Flare', element: 'light', effects: ['blind'] },
+    twinbeams: { words: 'twin beams|twin beam|double beam|dual beams|double laser|double lasers|twin lasers|crossing beams|cross beams|x beam|x laser', delivery: 'beam', power: 6.5, charge: 0.55, title: 'Twin Beams' },
+    spiralbeam: { words: 'spiral beam|spiral ray|helix beam|corkscrew beam|dna beam|twisting beam|spiral laser|swirl beam|twister beam', delivery: 'beam', power: 6.5, charge: 0.55, title: 'Spiral Beam' },
+    deathstare: { words: 'death stare|evil stare|stare of doom|glare of death|deadly glare|menacing stare|stare him down|stare them down|menacing|evil eye beam', delivery: 'beam', power: 5.5, charge: 0.45, title: 'Death Stare', element: 'shadow', effects: ['weaken'] },
+    drillbeam: { words: 'drill beam|drill laser|corkscrew drill|piercing drill beam|drill ray|boring beam|tunnel beam|piercing beam', delivery: 'beam', power: 6.5, charge: 0.55, title: 'Drill Beam', effects: ['weaken'] },
+    icebeam: { words: 'ice beam|frozen path|freezing beam|frost beam|cryo beam|ice ray|frost ray|blizzard beam|cold beam|frozen beam', delivery: 'beam', power: 6, charge: 0.5, title: 'Ice Beam', element: 'ice' },
+    gravitybeam: { words: 'gravity beam|gravity ray|graviton beam|heavy beam|weight beam|gravity laser|crush beam|pull beam', delivery: 'beam', power: 6, charge: 0.5, title: 'Gravity Beam', element: 'gravity', effects: ['pull'] },
+    // --- area specials ---
+    sakurastorm: { words: 'sakura storm|cherry blossom storm|petal storm|blossom storm|flower storm|sakura blizzard|senbonzakura|thousand cherry blossoms|petal tornado|flower whirlwind', delivery: 'area', power: 6, charge: 0.55, title: 'Sakura Storm', element: 'flower' },
+    blizzarddome: { words: 'blizzard dome|blizzard|snow dome storm|whiteout|frozen dome|ice storm dome|snow globe storm|polar vortex|winter storm dome', delivery: 'area', power: 6.5, charge: 0.6, title: 'Blizzard Dome', element: 'snow', effects: ['slow', 'freeze'] },
+    lavageysers: { words: 'lava geyser field|lava geysers|lava geyser|geyser field|magma geysers|lava fountains|volcano field|lava vents|magma vents|fire geysers', delivery: 'ground', power: 6.5, charge: 0.6, title: 'Lava Geysers', element: 'lava' },
+    poisonfog: { words: 'poison fog|toxic fog|poison cloud|toxic cloud|stink cloud|gas cloud|fart cloud|smog cloud|poison mist|toxic mist|stinky fog', delivery: 'area', power: 5, charge: 0.5, title: 'Poison Fog', element: 'poison' },
+    glitchzone: { words: 'glitch zone|glitch field|glitch area|error zone|corrupted zone|lag zone|404 zone|glitch trap|blue screen|corrupt them|glitch storm', delivery: 'area', power: 6, charge: 0.55, title: 'Glitch Zone', element: 'digital' },
+    discoball: { words: 'disco ball|disco ball dance off|dance off|dance battle|disco party|disco fever|boogie|boogie down|disco inferno|dance floor', delivery: 'area', power: 5, charge: 0.5, title: 'Disco Ball', element: 'rainbow', effects: ['confuse'] },
+    magneticpulse: { words: 'magnetic pulse|magnet pulse|em pulse|electromagnetic pulse|magnetic blast|magnetic field blast|polarity pulse|magnet blast|magnetic wave', delivery: 'area', power: 5.5, charge: 0.5, title: 'Magnetic Pulse', element: 'magnet' },
+    holycross: { words: 'holy cross|cross of light|grand cross|holy symbol|divine cross|light cross|cross of heaven|holy smite|divine smite', delivery: 'area', power: 6.5, charge: 0.6, title: 'Holy Cross', element: 'light' },
+    spikecage: { words: 'spike cage|spiked cage|iron maiden|thorn cage|cage of spikes|spike prison|spike trap|spiky cage|cage of thorns', delivery: 'area', power: 5.5, charge: 0.5, title: 'Spike Cage', element: 'metal', effects: ['stun'], dmg: 0.85 },
+    mirrormaze: { words: 'mirror maze|hall of mirrors|mirror prison|mirror room|mirror trap|funhouse mirrors|fun house mirrors|mirror labyrinth|maze of mirrors', delivery: 'area', power: 5.5, charge: 0.5, title: 'Mirror Maze', element: 'crystal', effects: ['confuse'] },
+    gravityflip: { words: 'gravity flip|flip gravity|upside down|reverse gravity|turn gravity off|gravity off|zero g flip|flip the world|turn the world upside down', delivery: 'area', power: 6, charge: 0.55, title: 'Gravity Flip', element: 'gravity', effects: ['lift'] },
+    quakerings: { words: 'earthquake rings|quake rings|seismic rings|ground ripples|ripple quake|ground ripple|earth ripple|stone ripples|ripple stomp', delivery: 'ground', power: 6, charge: 0.55, title: 'Quake Rings', element: 'earth', effects: ['stun'] },
+    starfall: { words: 'starfall|star fall|falling stars|star rain|shooting star storm|starstorm|star storm|star shower|rain of stars|stars from the sky', delivery: 'rain', power: 6.5, charge: 0.65, title: 'Starfall', element: 'cosmic', origin: 'sky', maxCount: 12 },
+    eclipse: { words: 'solar eclipse|eclipse|lunar eclipse|total eclipse|blot out the sun|block out the sun|eclipse blast|dark sun', delivery: 'area', power: 7, charge: 0.7, title: 'Eclipse', element: 'shadow', effects: ['blind'] },
+    fireworkshow: { words: 'firework show|fireworks show|firework finale|fireworks finale|fireworks display|firework display|grand finale|new years fireworks|fourth of july', delivery: 'area', power: 6, charge: 0.55, title: 'Firework Show', element: 'explosive' },
+    flashbang: { words: 'flashbang|flash bang|flash grenade|stun grenade|blinding flash|flash bomb|camera flash bomb|paparazzi flash', delivery: 'area', power: 4, charge: 0.25, title: 'Flashbang', element: 'light', effects: ['blind', 'stun'], dmg: 0.6 },
+    sizeswap: { words: 'size swap|swap sizes|switch sizes|shrink swap|size switch|big me small you|grow me shrink you|body swap size', delivery: 'area', power: 5, charge: 0.45, title: 'Size Swap', element: 'psychic', effects: ['shrink'], dmg: 0.7 },
+    // --- summon specials ---
+    skeletonarmy: { words: 'army of skeletons|summon an army of skeletons|summon a skeleton army|skeleton army|skeleton horde|undead army|army of the dead|raise the skeletons|skeleton warriors|skeleton squad|spooky scary skeletons', delivery: 'summon', power: 6, charge: 0.6, title: 'Skeleton Army', element: 'ghost' },
+    kraken: { words: 'kraken tentacles|tentacles from the floor|kraken arms|giant tentacles|octopus arms|squid tentacles|tentacle attack|tentacle slam|release the tentacles', delivery: 'ground', power: 6.5, charge: 0.6, title: 'Kraken', element: 'water', effects: ['stun'] },
+    phoenixdive: { words: 'phoenix dive|phoenix strike|firebird dive|phoenix dive bomb|phoenix swoop|phoenix flame dive|phoenix attack|phoenix rising', delivery: 'summon', power: 7, charge: 0.7, title: 'Phoenix Dive', element: 'fire' },
+    hydra: { words: 'hydra|hydra heads|three headed dragon|multi headed dragon|hydra bite|nine headed serpent|three headed snake|many heads', delivery: 'summon', power: 6.5, charge: 0.6, title: 'Hydra', element: 'poison' },
+    mechfist: { words: 'mech suit fist|mech fist|giant robot fist|robot fist|mecha punch|giant mech punch|robot punch|mech punch|iron giant fist', delivery: 'summon', power: 6.5, charge: 0.55, title: 'Mech Fist', element: 'metal', effects: ['push'] },
+    skyhand: { words: 'giant hand from the sky|hand from the sky|hand of god|god hand|giant hand|divine hand|big hand slap|hand from above|giant finger flick', delivery: 'rain', power: 7, charge: 0.65, title: 'Hand of the Sky', origin: 'sky', element: 'light', effects: ['stun'], maxCount: 1 },
+    ghostparade: { words: 'ghost parade|parade of ghosts|ghost march|spooky parade|haunted parade|ghost train|conga of ghosts|ghost conga|boo parade', delivery: 'summon', power: 5.5, charge: 0.5, title: 'Ghost Parade', element: 'ghost', effects: ['confuse'] },
+    wolfpack: { words: 'wolf pack|wolfpack|pack hunt|wolves hunt|alpha pack|hunting pack|pack of hunting wolves|wolf ambush', delivery: 'summon', power: 6, charge: 0.55, title: 'Wolf Pack', element: 'force' },
+    beehive: { words: 'beehive|bee hive|hive attack|angry hive|kick the beehive|hive swarm|hive mind swarm|smack the beehive', delivery: 'summon', power: 5.5, charge: 0.5, title: 'Bee Hive', element: 'nature', effects: ['poison'] },
+    robotdrones: { words: 'robot drones|drone swarm|attack drones|drone army|quadcopters|robot drone|laser drones|drone squad|drones', delivery: 'summon', power: 6, charge: 0.55, title: 'Robot Drones', element: 'metal' },
+    angelchoir: { words: 'angel choir|choir of angels|heavenly choir|angels sing|hallelujah|angel chorus|holy choir|angelic choir', delivery: 'summon', power: 6, charge: 0.6, title: 'Angel Choir', element: 'light', effects: ['stun'] },
+    // --- wave / vortex / charge specials ---
+    surfattack: { words: 'surf attack|surf the wave|ride a wave|ride the wave|surfboard slam|surfing attack|surf them|wave rider|surf up', delivery: 'wave', power: 6, charge: 0.55, title: 'Surf Attack', element: 'water', effects: ['push'] },
+    galaxyspiral: { words: 'galaxy spiral|spiral galaxy|galaxy vortex|galaxy spin|galaxy swirl|milky way spiral|cosmic spiral|star vortex', delivery: 'vortex', power: 7.5, charge: 0.8, title: 'Galaxy Spiral', element: 'cosmic', effects: ['pull'] },
+    spindash: { words: 'spin dash|spindash|rollout|roll out attack|rolling attack|curl into a ball|sonic spin|rolling thunder|ball roll|homing attack', delivery: 'charge', power: 5, charge: 0.3, title: 'Spin Dash', effects: ['push'] },
+    // --- defence specials ---
+    crystalfortress: { words: 'crystal fortress|crystal castle|diamond fortress|crystal walls|ice fortress|fortress of solitude|crystal citadel|gem fortress', delivery: 'self', role: 'defend', power: 6, charge: 0.25, title: 'Crystal Fortress', duration: 2.8, element: 'crystal' },
+    bubbleprison: { words: 'water bubble|water bubble prison|bubble prison for myself|bubble myself|giant water bubble|water sphere|water orb shield|inside a bubble|bubble around me|water ball shield', delivery: 'self', role: 'defend', power: 5, charge: 0.2, title: 'Water Bubble', duration: 2.4, element: 'water' },
+    lavamoat: { words: 'lava moat|moat of lava|fire moat|ring of fire|circle of fire|fire ring|lava ring|moat|castle moat', delivery: 'self', role: 'defend', power: 5.5, charge: 0.25, title: 'Lava Moat', duration: 2.6, element: 'lava' },
+    sandshield: { words: 'sand tornado shield|sand shield|sand vortex shield|dust devil shield|sand barrier|sand cocoon|sandstorm shield|sand armor', delivery: 'self', role: 'defend', power: 5, charge: 0.2, title: 'Sand Shield', duration: 2.4, element: 'sand' },
+    magnetrepel: { words: 'magnet repel field|repel field|magnetic shield|repulsor field|magnetic barrier|repel|repel it|repulsor|force push field', delivery: 'self', role: 'defend', power: 5, charge: 0.15, title: 'Repel Field', duration: 1.8, element: 'magnet', reflect: true },
+    timebubble: { words: 'time slow bubble|time bubble|slow time bubble|time dome|slow motion bubble|stasis field|stasis bubble|time shield|chrono shield', delivery: 'self', role: 'defend', power: 5.5, charge: 0.2, title: 'Time Bubble', duration: 2.6, element: 'time' },
+    bladewall: { words: 'spinning blade wall|blade wall|wall of blades|blade barrier|sword wall|spinning swords|sword shield|blade spin shield|sword barrier|blade storm shield', delivery: 'self', role: 'defend', power: 5.5, charge: 0.2, title: 'Blade Wall', duration: 2.2, element: 'metal' },
+    angelwings: { words: 'angel wings|wings shield|wing shield|angel wing shield|wrap my wings|feather shield|wings of light|hide in my wings|wing wrap', delivery: 'self', role: 'defend', power: 5.5, charge: 0.2, title: 'Angel Wings', duration: 2.4, element: 'light' },
+    leafarmor: { words: 'leaf armor|leaf armour|armor of leaves|leafy armor|bark skin|barkskin|plant armor|wood armor|tree armor|bark armor', delivery: 'self', role: 'defend', power: 5.5, charge: 0.25, title: 'Leaf Armor', duration: 3.0, element: 'nature' },
+    bonewall: { words: 'bone wall|wall of bones|bone shield|skeleton wall|rib cage shield|ribcage|rib cage|bone cage|bone barrier', delivery: 'self', role: 'defend', power: 5, charge: 0.2, title: 'Bone Wall', duration: 2.6, element: 'ghost' },
+    umbrella: { words: 'giant umbrella|umbrella shield|big umbrella|umbrella|umbrellas|parasol|open umbrella|open an umbrella|umbrella block', delivery: 'self', role: 'defend', power: 4.5, charge: 0.12, title: 'Umbrella', duration: 2.2 },
+    trampoline: { words: 'trampoline bounce back|trampoline|bounce pad|bouncy castle|boing|spring board|springboard|jump pad|bounce it back', delivery: 'self', role: 'defend', power: 5, charge: 0.15, title: 'Trampoline', duration: 1.5, reflect: true },
+    smokebomb: { words: 'smoke bomb|smoke bombs|ninja smoke bomb|ninja smoke|smoke escape|ninja vanish|smoke and vanish|poof away|smoke screen escape|log substitution', delivery: 'self', role: 'defend', power: 4.5, charge: 0.08, title: 'Smoke Bomb', duration: 1.2, evade: true, element: 'smoke' },
+    invisicloak: { words: 'invisibility cloak|cloak of invisibility|camouflage|camo|active camo|stealth mode|chameleon|cloak|cloaking device|stealth cloak', delivery: 'self', role: 'defend', power: 4.5, charge: 0.1, title: 'Invisibility Cloak', duration: 1.3, evade: true, element: 'psychic' },
+    mirrorclone: { words: 'mirror clone|mirror clones|mirror copy|reflection clone|mirror image clone|mirror me|mirror twin|clone in the mirror', delivery: 'self', role: 'defend', power: 5, charge: 0.15, title: 'Mirror Clone', duration: 2.0, evade: true, element: 'crystal' },
+    tinyme: { words: 'shrink myself|make myself tiny|make me tiny|tiny me|go tiny|become tiny|ant man|ant mode|turn tiny|mini mode', delivery: 'self', role: 'defend', power: 4.5, charge: 0.1, title: 'Tiny Me', duration: 1.4, evade: true, element: 'psychic' },
+    // --- heals, buffs, utility ---
+    timerewind: { words: 'time rewind|rewind time|rewind|undo|undo damage|go back in time|reverse time|ctrl z|control z|rewind the clock|turn back time', delivery: 'self', role: 'heal', power: 5, charge: 0.6, title: 'Time Rewind', element: 'time' },
+    healingrain: { words: 'healing rain|rain of healing|healing shower|holy rain|life rain|regen rain|rain of life|healing cloud|healing drizzle', delivery: 'self', role: 'heal', power: 5, charge: 0.7, title: 'Healing Rain', element: 'water' },
+    meditate: { words: 'meditation|meditate|meditating|inner peace|zen|zen mode|deep breath|breathe in|calm mind|yoga|om', delivery: 'self', role: 'heal', power: 4.5, charge: 0.7, title: 'Meditate', element: 'energy' },
+    photosynthesis: { words: 'photosynthesis|sunbathe|sunbathing|soak up the sun|solar charge|sun bath|absorb sunlight|sun power heal', delivery: 'self', role: 'heal', power: 4.5, charge: 0.6, title: 'Photosynthesis', element: 'nature' },
+    feast: { words: 'pizza party|feast|snack attack|eat a feast|buffet|banquet|picnic|all you can eat|food party|snack time|eat everything', delivery: 'self', role: 'heal', power: 5, charge: 0.7, title: 'Feast', element: 'candy' },
+    secondwind: { words: 'second wind|catch my breath|get back up|shake it off|walk it off|tis but a scratch|its just a scratch|stand back up|i can do this all day', delivery: 'self', role: 'heal', power: 4.5, charge: 0.5, title: 'Second Wind', element: 'wind' },
+    grouphug: { words: 'group hug|hug myself|self hug|warm hug|cuddle up|big hug|hug it out|need a hug|cozy blanket', delivery: 'self', role: 'heal', power: 4.5, charge: 0.6, title: 'Group Hug', element: 'love' },
+    energydrink: { words: 'energy drink|sports drink|soda chug|chug a soda|power drink|caffeine|coffee|espresso|double espresso|sugar rush', delivery: 'self', role: 'buff', power: 5, charge: 0.45, title: 'Energy Drink', element: 'lightning' },
+    battlecry: { words: 'battle cry|war cry|war shout|rally cry|warrior shout|kiai|war roar|battle roar|charge cry|for narnia|leeroy jenkins', delivery: 'self', role: 'buff', power: 5.5, charge: 0.5, title: 'Battle Cry', element: 'sound' },
+    rageaura: { words: 'rage aura|anger aura|red aura|fury aura|angry aura|aura of rage|burning aura|rage mode aura', delivery: 'self', role: 'buff', power: 5.5, charge: 0.6, title: 'Rage Aura', element: 'fire' },
+    berserk: { words: 'berserk|go berserk|berserk mode|frenzy|blood rage|unhinged|lose control|bloodlust mode|feral mode', delivery: 'self', role: 'buff', power: 6, charge: 0.6, title: 'Berserk', element: 'blood_moon' },
+    speedboost: { words: 'speed boost|speed up|super speed|go fast|zoomies|run fast|gotta go fast|haste|speed mode|turbo mode|nitro boost', delivery: 'self', role: 'buff', power: 5, charge: 0.4, title: 'Speed Boost', element: 'wind' },
+    luckyclover: { words: 'lucky clover|four leaf clover|good luck|lucky charm|lucky horseshoe|luck boost|feeling lucky|rabbits foot|jackpot', delivery: 'self', role: 'buff', power: 5, charge: 0.5, title: 'Lucky Charm', element: 'nature' },
+    peptalk: { words: 'pep talk|cheerleader|cheer myself on|go team|motivation|believe in myself|you can do it|i believe|cheer up|hype squad', delivery: 'self', role: 'buff', power: 5, charge: 0.5, title: 'Pep Talk', element: 'rainbow' },
+    thirdeye: { words: 'third eye|open my third eye|third eye open|minds eye|psychic focus|sixth sense|spidey sense|spider sense|future sight', delivery: 'self', role: 'buff', power: 5.5, charge: 0.55, title: 'Third Eye', element: 'psychic' },
   };
 
   // ---------------- SUBJECTS (creatures, people, objects) ----------------
@@ -1246,6 +1366,12 @@ topaz ; opal [el:rainbow] ; crystal geode [p3.5]`;
       if (e) e.words = e.words + '|' + MORE[cat][key];
     }
   }
+
+  // the special moves own their words: drop them from the older forms, then add the specials to `forms`
+  const OWNED = Object.create(null);
+  for (const k in NEW_FORMS) for (const w of NEW_FORMS[k].words.split('|')) OWNED[w] = k;
+  for (const k in forms) forms[k].words = forms[k].words.split('|').filter((w) => !OWNED[w]).join('|');
+  for (const k in NEW_FORMS) { NEW_FORMS[k].pri = 1; forms[k] = NEW_FORMS[k]; }
 
   // ---------------- BLOCKED (kid safety) ----------------
   // A SHORT list of the most common rude, sexual, hateful and real-world-violence words. They are never in the
