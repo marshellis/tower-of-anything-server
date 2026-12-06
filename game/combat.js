@@ -79,9 +79,16 @@
       duel.inFlight.push({ id: c.id, from: i, to: foe, recipe: r, hitAt: t + r.travel, reflected: false });
       ev.push({ type: 'release', p: i, id: c.id, recipe: r, travel: r.travel, t });
     } else if (r.role === 'defend') {
-      pl.defense = { id: c.id, until: t + r.duration * Math.max(0.6, r.strength), block: Math.min(0.97, r.block * Math.min(1.15, 0.75 + r.strength * 0.25)),
-        element: r.element, reflect: r.reflect, evade: r.evade, absorb: r.form === 'absorb', form: r.form };
-      ev.push({ type: 'defend', p: i, id: c.id, recipe: r, until: pl.defense.until, t });
+      // tired shields: defending again and again (within 2.5 s of the last one) gets weaker each time
+      const chained = pl.lastDefEnd != null && t - pl.lastDefEnd < 2.5;
+      pl.defStreak = chained ? (pl.defStreak || 0) + 1 : 0;
+      const tired = Math.max(0.4, Math.pow(0.8, pl.defStreak));
+      const dur = r.duration * Math.max(0.6, r.strength) * (pl.defStreak ? Math.max(0.6, tired) : 1);
+      pl.defense = { id: c.id, start: t, until: t + dur, block: Math.min(0.97, r.block * Math.min(1.15, 0.75 + r.strength * 0.25)) * tired,
+        element: r.element, colors: r.colors, reflect: r.reflect, evade: r.evade && pl.defStreak < 2, counter: !!r.counter && pl.defStreak < 2,
+        absorb: r.form === 'absorb', form: r.form, tired: pl.defStreak };
+      pl.lastDefEnd = pl.defense.until;
+      ev.push({ type: 'defend', p: i, id: c.id, recipe: r, until: pl.defense.until, duration: +dur.toFixed(2), tired: pl.defStreak, t });
     } else if (r.role === 'heal') {
       const amt = Math.round(r.heal * r.strength);
       pl.hp = Math.min(MAX_HP, pl.hp + amt);
@@ -102,17 +109,29 @@
     const r = f.recipe;
     let dmg = r.damage * r.strength;
     const d = tgt.defense && tgt.defense.until >= t ? tgt.defense : null;
-    let result = 'hit', blocked = 0;
-    if (d && d.evade) {
-      const partial = r.delivery === 'vortex' || (r.delivery === 'area' && r.size >= 2.4) || r.delivery === 'wave';
+    let result = 'hit', blocked = 0, perfect = false, superBlock = false, counterHit = null;
+    // PERFECT: a defence that came up just before the hit (within 0.35 s) stops all of it and refunds energy
+    if (d && !f.reflected && t - d.start <= 0.35) perfect = true;
+    if (d && d.counter && !f.reflected) {
+      const tooBig = r.delivery === 'vortex' || r.delivery === 'rain' || (r.delivery === 'area' && r.size >= 2.4);
+      if (tooBig && !perfect) { dmg *= 0.5; result = 'graze'; }
+      else {
+        // dodge it and hit back: half the attack's power comes back as a punch
+        result = 'countered'; blocked = dmg; dmg = 0;
+        counterHit = Math.round((5 + r.damage * r.strength * 0.5 * (perfect ? 1.5 : 1)) * 10) / 10;
+      }
+    } else if (d && d.evade) {
+      const partial = !perfect && (r.delivery === 'vortex' || (r.delivery === 'area' && r.size >= 2.4) || r.delivery === 'wave');
       if (partial) { dmg *= 0.5; result = 'graze'; } else { dmg = 0; result = 'evaded'; }
     } else if (d) {
       const m = TI.matchup(r.element, d.element);
-      const blockFrac = Math.max(0, Math.min(1, d.block * m));
+      superBlock = m > 1;
+      const blockFrac = perfect ? 1 : Math.max(0, Math.min(1, d.block * m));
       blocked = dmg * blockFrac;
       dmg -= blocked;
       result = blockFrac >= 0.99 ? 'blocked' : 'reduced';
       if (d.absorb) tgt.energy = Math.min(MAX_EN, tgt.energy + blocked * 1.5);
+      if (perfect) tgt.energy = Math.min(MAX_EN, tgt.energy + 20);
       if (d.reflect && !f.reflected) {
         result = 'reflected';
         duel.inFlight.push({ id: ++duel.seq, from: f.to, to: f.from, recipe: Object.assign({}, r, { strength: r.strength * 0.6, travel: 0.35 }), hitAt: t + 0.35, reflected: true });
@@ -138,7 +157,17 @@
         tgt.casting = null;
       }
     }
-    ev.push({ type: 'impact', p: f.from, target: f.to, id: f.id, recipe: r, dmg, blocked: Math.round(blocked), result, effects: applied, hp: tgt.hp, reflected: f.reflected, t });
+    if (perfect && result !== 'hit' && result !== 'graze' && result !== 'reduced') tgt.energy = Math.min(MAX_EN, tgt.energy + (d.evade || d.counter ? 15 : 0));
+    ev.push({ type: 'impact', p: f.from, target: f.to, id: f.id, recipe: r, dmg, blocked: Math.round(blocked), result, effects: applied, hp: tgt.hp, reflected: f.reflected,
+      perfect: perfect && result !== 'hit', super: superBlock, t });
+    if (counterHit != null && !duel.over) {
+      // the defender's punch back (its own impact, flagged counter, no cast/release before it)
+      const punch = Object.assign(TI.interpret('punch'), { element: d.element, colors: d.colors || ['#ffffff', '#cfd8ff', '#9fb4ff'], name: 'Counter!', text: 'counter', strength: 1 });
+      src.hp = Math.max(0, +(src.hp - counterHit).toFixed(1));
+      ev.push({ type: 'impact', p: f.to, target: f.from, id: ++duel.seq, recipe: punch, dmg: counterHit, blocked: 0, result: 'hit', effects: [], hp: src.hp, counter: true, perfect, t });
+      if (src.casting && src.casting.recipe.role === 'attack' && perfect) { ev.push({ type: 'interrupt', p: f.from, id: src.casting.id, t }); src.casting = null; }
+      if (src.hp <= 0) { duel.over = true; duel.winner = f.to; ev.push({ type: 'ko', winner: f.to, loser: f.from, t }); return; }
+    }
     if (tgt.hp <= 0 && !duel.over) {
       duel.over = true; duel.winner = f.from;
       ev.push({ type: 'ko', winner: f.from, loser: f.to, t });
@@ -207,7 +236,7 @@
       'rain of swords', 'acid blob', 'ghost army', 'plasma cannon', 'earthquake', 'swarm of bees', 'dragon breath', 'black hole', 'time stop',
       'triple missile', 'magnet pull', 'volcano eruption', 'throw a piano', 'banana barrage', 'cosmic beam from space', 'kraken tentacles from the ground',
       'sandstorm', 'vine whip', 'hammer smash', 'katana slash', 'snowball', 'rocket punch', 'glitch beam', 'supernova', 'stampede of cows'],
-    defend: ['shield', 'dodge', 'ice wall', 'teleport', 'reflect', 'stone armor', 'bubble dome', 'shadow clone decoy', 'absorb', 'fire wall'],
+    defend: ['shield', 'dodge', 'ice wall', 'teleport', 'reflect', 'stone armor', 'bubble dome', 'shadow clone decoy', 'absorb', 'fire wall', 'counter punch', 'parry', 'hide behind a giant turtle', 'eat the attack', 'water shield', 'catch it and throw it back'],
     other: ['heal', 'power up', 'become a dragon', 'rage mode', 'drink a health potion', 'grow giant'],
   };
   // level 1 (floor 1) .. 10 (the top). Returns text to type, or null to wait this tick.
