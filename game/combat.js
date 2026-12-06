@@ -17,7 +17,7 @@
 })(typeof self !== 'undefined' ? self : this, function (TI) {
   'use strict';
 
-  const MAX_HP = 100, MAX_EN = 100, EN_REGEN = 15;
+  const MAX_HP = 100, MAX_EN = 100, EN_REGEN = 15, ROUND_LIMIT = 90; // seconds; then higher HP wins
   const STATUS_TIME = { burn: 3, poison: 5, freeze: 1.1, stun: 0.8, slow: 4, blind: 2.5, shrink: 4, confuse: 3, weaken: 5, lift: 0.9, pull: 0.7, push: 0.6, drain: 0 };
   const DISABLING = ['freeze', 'stun', 'lift'];
 
@@ -32,7 +32,7 @@
     const floor = opts.floor || 1;
     const p = [newPlayer((opts.names && opts.names[0]) || 'Player 1'), newPlayer((opts.names && opts.names[1]) || 'Player 2')];
     if (opts.hp) { p[1].hp = opts.hp[1] || MAX_HP; p[0].hp = opts.hp[0] || MAX_HP; }
-    return { t: 0, floor, p, inFlight: [], over: false, winner: -1, seq: 0, rng: mulberry(opts.seed || 12345), startDelay: opts.startDelay != null ? opts.startDelay : 0 };
+    return { t: 0, floor, p, inFlight: [], over: false, winner: -1, seq: 0, limit: opts.limit || ROUND_LIMIT, rng: mulberry(opts.seed || 12345), startDelay: opts.startDelay != null ? opts.startDelay : 0 };
   }
 
   function has(pl, s, t) { return pl.status[s] && pl.status[s] > t; }
@@ -43,7 +43,9 @@
     if (duel.over) return null;
     const recipe = TI.interpret(text);
     const pl = duel.p[i];
+    const replaced = !!pl.queued;
     pl.queued = { recipe, text };
+    (duel.pending || (duel.pending = [])).push({ type: 'queued', p: i, text: recipe.text, name: recipe.name, replaced, t: duel.t });
     pl.lastText = text;
     return recipe;
   }
@@ -144,7 +146,7 @@
   }
 
   function tick(duel, dt) {
-    const ev = [];
+    const ev = duel.pending && duel.pending.length ? duel.pending.splice(0) : [];
     if (duel.over) return ev;
     duel.t += dt;
     const t = duel.t;
@@ -175,6 +177,12 @@
     }
     duel.inFlight.sort((a, b) => a.hitAt - b.hitAt);
     while (duel.inFlight.length && duel.inFlight[0].hitAt <= t && !duel.over) impact(duel, duel.inFlight.shift(), ev);
+    if (!duel.over && t >= duel.startDelay + (duel.limit || ROUND_LIMIT)) {
+      const a = duel.p[0], b = duel.p[1];
+      const w = a.hp !== b.hp ? (a.hp > b.hp ? 0 : 1) : (a.energy >= b.energy ? 0 : 1);
+      duel.over = true; duel.winner = w;
+      ev.push({ type: 'ko', winner: w, loser: 1 - w, timeout: true, t });
+    }
     return ev;
   }
 
@@ -203,8 +211,12 @@
     other: ['heal', 'power up', 'become a dragon', 'rage mode', 'drink a health potion', 'grow giant'],
   };
   // level 1 (floor 1) .. 10 (the top). Returns text to type, or null to wait this tick.
-  function botThink(duel, i, level, rng) {
+  // dt = seconds since the bot last thought (default 0.05 = the server's 20 Hz), so a 60 fps client and the
+  // server get an equally fast bot.
+  function botThink(duel, i, level, rng, dt) {
     rng = rng || duel.rng;
+    const k = (dt || 0.05) / 0.05;
+    const chance = (p) => rng() < 1 - Math.pow(1 - Math.min(0.99, p), k);
     const me = duel.p[i], foe = duel.p[1 - i], t = duel.t;
     if (duel.over || me.casting || me.queued || disabled(me, t)) return null;
     // react to a big incoming move
@@ -212,11 +224,11 @@
     if (incoming) {
       const timeLeft = incoming.releaseAt - t;
       const reactChance = 0.12 + level * 0.07;
-      if (timeLeft < 1.2 && timeLeft > 0.15 && incoming.recipe.power >= 5 && rng() < reactChance * 0.25) return pickFrom(BOT_MOVES.defend, rng);
+      if (timeLeft < 1.2 && timeLeft > 0.15 && incoming.recipe.power >= 5 && chance(reactChance * 0.25)) return pickFrom(BOT_MOVES.defend, rng);
     }
-    if (me.hp < 40 && rng() < 0.004 * level) return pickFrom(['heal', 'drink a health potion', 'regenerate'], rng);
+    if (me.hp < 40 && chance(0.004 * level)) return pickFrom(['heal', 'drink a health potion', 'regenerate'], rng);
     const think = 0.006 + level * 0.0035;   // per tick chance to act
-    if (rng() > think) return null;
+    if (!chance(think)) return null;
     if (me.energy < 25 && rng() < 0.7) return null;
     if (rng() < 0.08) return pickFrom(BOT_MOVES.other, rng);
     // stronger bots pick bigger moves
@@ -232,5 +244,5 @@
   }
   function pickFrom(a, rng) { return a[Math.floor(rng() * a.length)]; }
 
-  return { createDuel, cast, tick, snapshot, botThink, BOT_MOVES, MAX_HP, MAX_EN, mulberry };
+  return { createDuel, cast, tick, snapshot, botThink, BOT_MOVES, MAX_HP, MAX_EN, ROUND_LIMIT, mulberry };
 });
