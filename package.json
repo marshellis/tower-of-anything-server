@@ -1,0 +1,15 @@
+{
+  "name": "tower-of-anything-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online room server for Tower of Anything: matchmaking, private rooms, and the referee that runs combat.js",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "sync-game": "scripts/sync-game.sh"
+  },
+  "dependencies": { "ws": "^8.18.0" }
+}
