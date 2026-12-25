@@ -52,10 +52,6 @@ function start(opts = {}) {
 
   // ---------- names / codes ----------
   function guestName() { return `Guest-${1000 + crypto.randomInt(9000)}`; }
-  function cleanName(n) {
-    if (typeof n !== 'string') return '';
-    return n.replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
-  }
   function newCode() {
     for (let k = 0; k < 1000; k++) {
       let c = '';
@@ -208,7 +204,7 @@ function start(opts = {}) {
       case 'renew': p.watch.renew(m.pass); return;
       case 'hello': {
         if (p.room || p.mode) return send(p, { type: 'error', message: 'Already in a game. Send leave first.' });
-        if (!p.who.verified) { const n = cleanName(m.name); if (n) p.name = n; }
+        // m.name is ignored: a guest may meet a stranger and stays "Guest-1234"; a player with a pass has the name in it.
         const mode = m.mode;
         if (mode === 'quick') { p.mode = mode; return quick(p); }
         if (mode === 'create') { p.mode = mode; return create(p); }
