@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { identify, watchPass } = require('./pass');
 const Combat = require('./game/combat.js');
+const safe = require('./safe-words');
 
 const ROOM = 'tower-of-anything';            // the room name clients pass to mg.getPass()
 const BOT_NAME = 'Tower Bot \u{1F916}';
@@ -77,7 +78,7 @@ function start(opts = {}) {
     if (room.code) codes.delete(room.code);
     room.score = [0, 0]; room.round = 0; room.rematch = [false, false];
     room.players.forEach((p, i) => send(p, { type: 'match', you: i, names: names(room), bestOf: BEST_OF, score: room.score.slice() }));
-    log(`room ${room.id}: match ${names(room).join(' vs ')}`);
+    log(`room ${room.id}: match starts`);
     startRound(room);
   }
 
@@ -118,7 +119,7 @@ function start(opts = {}) {
     if (room.score[winner] >= WINS_NEEDED) {
       room.phase = 'over';
       broadcast(room, { type: 'match-over', winner, score: room.score.slice() });
-      log(`room ${room.id}: match over, ${room.players[winner].name} wins ${room.score.join('-')}`);
+      log(`room ${room.id}: match over, ${room.score.join('-')}`);
       return;
     }
     room.phase = 'intermission';
@@ -221,7 +222,7 @@ function start(opts = {}) {
         p.moveTimes = p.moveTimes.filter((t) => now - t < 1000);
         if (p.moveTimes.length >= MOVES_PER_SEC) return;      // drop extras silently
         p.moveTimes.push(now);
-        Combat.cast(room.duel, p.seat, text);
+        safe.cast(Combat, room.duel, p.seat, text);           // the opponent sees only words the game knows
         return;
       }
       case 'rematch': {
