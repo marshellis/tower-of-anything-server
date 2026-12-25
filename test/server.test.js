@@ -112,9 +112,9 @@ test('(2b) rate limit: at most 3 moves per second; moves outside a round are ign
   const ma = await a.type('match');
   // during the 3 s start delay moves queue (a later one replaces an earlier one), so the move that
   // fires first is the last one the server accepted: the 3rd of this burst of 10.
-  for (let i = 0; i < 10; i++) a.send({ type: 'move', text: `fire ${'abcdefghij'[i]}` });
+  for (let i = 0; i < 10; i++) a.send({ type: 'move', text: `fire ${['punch', 'kick', 'dragon', 'beam', 'wall', 'wave', 'arrow', 'bomb', 'sword', 'storm'][i]}` });
   const first = await a.waitFor((m) => m.type === 'ev' && m.events.some((e) => e.type === 'cast'), 8000, 'cast');
-  assert.equal(first.events.find((e) => e.type === 'cast' && e.p === ma.you).recipe.text, 'fire c');
+  assert.equal(first.events.find((e) => e.type === 'cast' && e.p === ma.you).recipe.text, 'fire dragon');
   a.close(); b.close();
 });
 

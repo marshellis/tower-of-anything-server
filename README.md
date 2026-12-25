@@ -21,7 +21,7 @@ without one you play as a guest). JSON messages, max 2 KB each.
 Client -> server
 - `{type:'hello', name, mode:'quick'|'create'|'join', code?}` - quick = matchmaking queue; create = private room (you
   get a 4-letter code); join = join by code. With a valid pass your name is the pass name; otherwise "Guest-1234" (`name` is ignored).
-- `{type:'move', text}` - up to 140 characters, max 3 per second (extras are dropped), ignored when no round is running.
+- `{type:'move', text}` - (the opponent is told only the words the game knows, `safe-words.js`) up to 140 characters, max 3 per second (extras are dropped), ignored when no round is running.
   Moves sent during the 3 s countdown queue up (a later one replaces an earlier one).
 - `{type:'renew', pass}` (answered with `{type:'renewed', exp}`), `{type:'rematch'}` (both must), `{type:'leave'}`.
 
