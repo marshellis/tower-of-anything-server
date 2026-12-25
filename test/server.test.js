@@ -69,7 +69,7 @@ test('(1) quick match pairs two clients with different seats', async () => {
   b.send({ type: 'hello', name: 'Marshall', mode: 'quick' });
   const [ma, mb] = await Promise.all([a.type('match'), b.type('match')]);
   assert.notEqual(ma.you, mb.you);
-  assert.deepEqual(ma.names, ['Ellis', 'Marshall']);
+  for (const n of ma.names) assert.match(n, /^Guest-\d{4}$/);   // never what somebody typed
   assert.equal(ma.bestOf, 5);
   assert.deepEqual(ma.score, [0, 0]);
   const r = await a.type('round');
@@ -161,7 +161,7 @@ test('(4) create/join by code; a wrong code gets an error', async () => {
   b.send({ type: 'hello', name: 'Friend', mode: 'join', code: w.code.toLowerCase() });
   const [ma, mb] = await Promise.all([a.type('match'), b.type('match')]);
   assert.equal(ma.you, 0); assert.equal(mb.you, 1);
-  assert.deepEqual(mb.names, ['Host', 'Friend']);
+  for (const n of mb.names) assert.match(n, /^Guest-\d{4}$/);
   // the code is used up once the match starts
   c.msgs.length = 0;
   c.send({ type: 'hello', name: 'Late', mode: 'join', code: w.code });
@@ -195,7 +195,7 @@ test('(6) the bot fills in after the wait; a later real player is paired normall
   await a.type('waiting');
   const m = await a.type('match', 3000);
   assert.equal(m.you, 0);
-  assert.deepEqual(m.names, ['Lonely', BOT_NAME]);
+  assert.match(m.names[0], /^Guest-\d{4}$/); assert.equal(m.names[1], BOT_NAME);
   await a.type('round');
   // the bot acts on its own
   await a.waitFor((x) => x.type === 'ev' && x.events.some((e) => e.type === 'cast' && e.p === 1), 15000, 'bot cast');
@@ -205,7 +205,7 @@ test('(6) the bot fills in after the wait; a later real player is paired normall
   await b.type('waiting');
   c.send({ type: 'hello', name: 'C', mode: 'quick' });
   const mb = await b.type('match');
-  assert.deepEqual(mb.names, ['B', 'C']);
+  for (const n of mb.names) assert.match(n, /^Guest-\d{4}$/);
   a.close(); b.close(); c.close();
 });
 
@@ -254,7 +254,7 @@ test('(8) a valid pass gives the pass name; a tampered pass is a guest', async (
   const code = c.msgs.find((x) => x.type === 'waiting').code;
   d.send({ type: 'hello', name: 'D', mode: 'join', code });
   const md = await d.type('match');
-  assert.equal(md.names[0], 'Ellis the Great');
+  assert.match(md.names[0], /^Guest-\d{4}$/);
   // renew with a fresh pass for the same user works
   a.send({ type: 'renew', pass: sign({ u: 'marshall', room: 'tower-of-anything', exp: exp + 600 }) });
   const rn = await a.type('renewed');
