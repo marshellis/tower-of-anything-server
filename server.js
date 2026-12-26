@@ -6,7 +6,8 @@
 const http = require('http');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const { identify, watchPass } = require('./pass');
+const { identify, watchPass } = require('./kit/pass');
+const { health, queryOf, send: sendTo, protect, TOO_FAST_CLOSE_CODE } = require('./kit/server');
 const Combat = require('./game/combat.js');
 const safe = require('./safe-words');
 
@@ -16,6 +17,7 @@ const WINS_NEEDED = 3;                        // best of 5
 const BEST_OF = 5;
 const MAX_TEXT = 140;
 const MOVES_PER_SEC = 3;
+const MSGS_PER_SEC = 200;                     // of any kind; the game sends a few
 // No lookalikes (no B/8, I/L/1, O/0, S/5, Z/2) and no vowels, so codes can't spell words.
 const CODE_LETTERS = 'CDFGHJKMNPQRTVWXY';
 const CODE_BLOCK = ['FCK', 'FK', 'FKN', 'KKK', 'WTF', 'DCK', 'CNT', 'FGT', 'NGR', 'XXX', 'KYS', 'PNS', 'TWT', 'DMN', 'HTL'];
@@ -43,12 +45,11 @@ function start(opts = {}) {
   let nextRoomId = 1;
 
   const send = (p, o) => {
-    if (!p || p.bot || p.ws.readyState !== 1) return;
-    try { p.ws.send(JSON.stringify(o)); } catch { /* gone */ }
+    if (p && !p.bot) sendTo(p.ws, o);
   };
   const broadcast = (room, o) => {
     const s = JSON.stringify(o);
-    for (const p of room.players) if (p && !p.bot && p.ws.readyState === 1) { try { p.ws.send(s); } catch { /* gone */ } }
+    for (const p of room.players) if (p && !p.bot) sendTo(p.ws, s);
   };
 
   // ---------- names / codes ----------
@@ -242,25 +243,28 @@ function start(opts = {}) {
   const server = http.createServer((req, res) => {
     const path = (req.url || '/').split('?')[0];
     const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(o)); };
-    if (path === '/health') return json(200, { ok: true });
+    if (path === '/health') return json(200, health(players.size));
     if (path === '/') return json(200, { ok: true, rooms: rooms.size, players: players.size });
     json(404, { ok: false });
   });
 
   // ws's hard cap is above the 2 KB rule so a too-big message gets an error instead of a dropped socket.
   const wss = new WebSocketServer({ server, maxPayload: Math.max(16 * 1024, cfg.maxMsg * 4) });
+  protect(wss);
   wss.on('connection', (ws, req) => {
     if (players.size >= cfg.maxConn) return ws.close(1013, 'server full');
-    let passTok = null;
-    try { passTok = new URL(req.url, 'http://x').searchParams.get('pass'); } catch { /* bad url */ }
-    const who = identify(passTok, env, undefined, { room: ROOM });
+    const who = identify(queryOf(req).get('pass'), env, undefined, { room: ROOM });
     if (!who) return ws.close(4001, 'pass required');
-    const p = { ws, who, name: who.verified ? who.name : guestName(), room: null, seat: -1, mode: null, moveTimes: [], botTimer: null };
+    const p = { ws, who, name: who.verified ? who.name : guestName(), room: null, seat: -1, mode: null, moveTimes: [], botTimer: null, msgs: 0, since: 0 };
     p.watch = watchPass(ws, who, { room: ROOM, secret: env.GAME_PASS_SECRET, onTimeUp: () => leaveAll(p) });
     players.add(p);
-    ws.on('message', (raw, isBinary) => { try { onMessage(p, raw, isBinary); } catch (e) { console.error('message error', e); } });
+    ws.on('message', (raw, isBinary) => {
+      const now = Date.now();
+      if (now - p.since >= 1000) { p.since = now; p.msgs = 0; }
+      if (++p.msgs > MSGS_PER_SEC) { ws.close(TOO_FAST_CLOSE_CODE, 'too fast'); return; }
+      try { onMessage(p, raw, isBinary); } catch (e) { console.error('message error', e); }
+    });
     ws.on('close', () => { players.delete(p); leaveAll(p); });
-    ws.on('error', () => { /* close follows */ });
   });
 
   return new Promise((resolve) => {

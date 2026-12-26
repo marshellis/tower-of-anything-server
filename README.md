@@ -9,7 +9,7 @@ idle). `GET /health` -> `{"ok":true}`, `GET /` -> `{ok, rooms, players}`.
 
 ## Files
 - `server.js` - matchmaking, private rooms, the round/match loop, the bot fill.
-- `pass.js` - the Marshellis game-pass kit, a byte-for-byte copy of `game-generator/docs/room-kit/pass.js`.
+- `kit/` - the game pass and what all room servers share, from `marshellis/room-kit`. Change it there.
 - `game/` - copies of `interpreter.js`, `lexicon.js`, `combat.js` from `game-generator/site/public/arcade/tower-of-anything/`
   (the source of truth). Re-copy with `scripts/sync-game.sh <path to that folder>`, run the tests, commit, push.
   Server and clients must run the same version or they can disagree about a move.
@@ -51,6 +51,7 @@ Env (tests only; production uses the defaults): `TICK_SCALE` (game seconds per r
 Secrets: `GAME_PASS_SECRET` (Fly secret, same value as the site's), optional `GAME_PASS_REQUIRED=1`.
 
 ## Deploy
-Push to `main` -> `.github/workflows/deploy.yml` runs the tests and `flyctl deploy --remote-only --ha=false` with the
-org-level `FLY_API_TOKEN` secret (this repo is public so it can read it). Keep ONE machine: `fly scale count 1`.
-The Dockerfile copies `server.js`, `pass.js` and `game/`: anything new that server.js requires must be added there.
+Merging to `main` tests, deploys to Fly when nobody is playing, and plays `flow.js` against the live server; if that fails the previous
+version comes back. By hand: `node <room-kit>/bin/deploy.mjs <this checkout>`. Never a bare `flyctl deploy`.
+`kit/` (the game pass and what all room servers share) comes from [marshellis/room-kit](https://github.com/marshellis/room-kit): change it there, not here.
+The Dockerfile names what it copies: anything new that server.js requires must be added there.
