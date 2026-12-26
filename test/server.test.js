@@ -55,7 +55,7 @@ const evs = (c, type) => c.msgs.filter((m) => m.type === 'ev').flatMap((m) => m.
 test('health and status endpoints', async () => {
   const s = await boot();
   const h = await (await fetch(`http://127.0.0.1:${s.port}/health`)).json();
-  assert.deepEqual(h, { ok: true });
+  assert.equal(h.ok, true); assert.equal(h.players, 0);
   const r = await (await fetch(`http://127.0.0.1:${s.port}/`)).json();
   assert.deepEqual(r, { ok: true, rooms: 0, players: 0 });
 });
@@ -224,7 +224,7 @@ test('(7) malformed and oversized messages do not crash the server', async () =>
   a.ws.send('y'.repeat(100 * 1024)); // beyond the hard cap: that socket is dropped, server lives
   await sleep(200);
   const h = await (await fetch(`http://127.0.0.1:${s.port}/health`)).json();
-  assert.deepEqual(h, { ok: true });
+  assert.equal(h.ok, true); assert.equal(h.players, 0);
   const b = await connect(s.port);
   b.send({ type: 'hello', name: 'Still Here', mode: 'create' });
   await b.type('waiting');
